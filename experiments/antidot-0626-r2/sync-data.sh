@@ -1,1 +1,1 @@
-rsync -avhs --partial --progress -e "ssh -p 7743" --include='*/' --include='*.h5' --exclude='*'  labreader@qdev-h101.phas.ubc.ca:/measurement-data/qdev-xld2/Raveel/antidot-0626-r2/ /Volumes/Crucial\ X9/qdg/masters/experiments/antidot-0626-r2/data/
+rsync -avh --partial --progress -e "ssh -p 7743" --include='*/' --include='*.h5' --exclude='*'  labreader@qdev-h101.phas.ubc.ca:/measurement-data/qdev-xld2/Raveel/antidot-0626-r2/ /Volumes/Crucial\ X9/qdg/masters/experiments/antidot-0626-r2/data/
