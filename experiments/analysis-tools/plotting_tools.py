@@ -30,6 +30,8 @@ def plot_h5_2d(
     yvals= None,
     scale = None,
     normx = False,
+    gradient_magnitude=False,
+    show_colorbar=True,
     
     **imshow_kwargs
 ):
@@ -100,7 +102,12 @@ def plot_h5_2d(
     extent = [xvals[0], xvals[-1], yvals[0], yvals[-1]]
 
     if gradient_axis is not None:
-        data = np.gradient(data, axis=gradient_axis, edge_order = 2)
+        coords = (yvals, xvals)[gradient_axis]
+        edge_order = 2 if len(coords) >= 3 else 1
+        data = np.gradient(data, coords, axis=gradient_axis, edge_order=edge_order)
+
+        if gradient_magnitude:
+            data = np.abs(data)
 
     if ax is None:
         fig, ax = plt.subplots()
@@ -111,14 +118,14 @@ def plot_h5_2d(
     if title:
         ax.set_title(title)
 
-    if ax.figure == plt.gcf():
-        plt.colorbar(im, ax=ax, label=clabel)
+    if show_colorbar:
+        ax.figure.colorbar(im, ax=ax, label=clabel)
 
     if grid_x:
         ax.set_xticks(np.arange(xlim[0] if xlim else xvals[0], xlim[1] if xlim else xvals[-1], grid_x))
         
     if grid_y:
-        ax.set_yticks(np.arange(ylim[0] if ylim else yvals[0], ylim[1] if ylim else ifyvals[-1], grid_y))
+        ax.set_yticks(np.arange(ylim[0] if ylim else yvals[0], ylim[1] if ylim else yvals[-1], grid_y))
 
     if grid_x or grid_y:
         ax.grid(color='w', linestyle='--', linewidth=1)
