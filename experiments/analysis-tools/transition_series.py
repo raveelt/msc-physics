@@ -150,3 +150,106 @@ def analyze_transition_scans(scans, data_path, loader, *, dataset="SET5_2d",
 
     plt.show()
     return centers, results, (overview, fig)
+
+
+def plot_scan_fits(scans, centers, data_path, loader, *, half_window=500, dataset="SET5_2d",save_path=None):
+    """Plot one trace per scan and return all fit parameters indexed by dat and transition."""
+
+    fit_colors = ["tab:blue", "tab:orange", "tab:green", "tab:red",
+              "tab:purple", "tab:brown", "tab:pink", "tab:cyan", "tab:olive"]
+    
+    if not scans:
+        raise ValueError("Supply at least one scan.")
+
+    centers = np.atleast_1d(np.asarray(centers, dtype=float))
+    if centers.ndim != 1 or centers.size == 0 or not np.isfinite(centers).all():
+        raise ValueError("Supply a list of finite center voltages.")
+    centers = np.sort(centers)
+    if np.any(np.diff(centers) == 0):
+        raise ValueError("Each transition needs a distinct center voltage.")
+
+    transition_ids = np.arange(1, len(centers) + 1)
+    fit_tables = []
+
+    fig, axes = plt.subplots(
+        len(scans), 1,
+        sharex=True,
+        squeeze=False,
+        figsize=(11, 2.6 * len(scans)),
+        layout="constrained",
+    )
+
+    for ax, (num, temp) in zip(axes[:, 0], scans.items()):
+        filename = Path(data_path) / f"dat{num}.h5"
+        d, x, _ = loader(str(filename), dataset)
+
+        d = np.asarray(d)
+        if d.ndim == 2:
+            trace = d.mean(axis=0)
+        elif d.ndim == 1:
+            trace = d
+        else:
+            raise ValueError(f"Expected a 1D or 2D dataset in dat{num}.")
+
+        gate = np.linspace(float(x[0][1]), float(x[0][2]), trace.size)
+        valid = np.isfinite(gate) & np.isfinite(trace)
+        gate, trace = gate[valid], trace[valid]
+
+        ax.plot(gate, trace, ".", color="0.5", ms=2.5, label="Measured")
+        ax.set(title=f"dat{num} · {temp:g} mK", ylabel="SET current (nA)")
+
+        if gate.size < 8:
+            ax.text(0.02, 0.95, "Too few samples to fit",
+                    transform=ax.transAxes, va="top")
+            continue
+
+        # Use the same transition numbering even for partial-range scans.
+        covered = (centers > gate.min()) & (centers < gate.max())
+        if not covered.any():
+            continue
+
+        fits = fit_charge_transitions(
+            gate, trace,
+            centers=centers[covered],
+            half_window=half_window,
+            plot=False,
+        )
+        fits = fits.assign(
+            dat=num,
+            temperature=temp,
+            transition=transition_ids[covered],
+        )
+        fit_tables.append(fits)
+
+        for fit in fits.itertuples(index=False):
+            if not np.isfinite(fit.theta):
+                continue
+
+            gate_fit = np.linspace(fit.lo, fit.hi, 250)
+            u = gate_fit - fit.x0
+            current_fit = (
+                (fit.A + fit.s2 * u) * np.tanh(u / (2 * fit.theta))
+                + fit.L * u + fit.C
+            )
+
+            ax.plot(
+                gate_fit, current_fit,
+                color=fit_colors[(fit.transition - 1) % len(fit_colors)],
+                linestyle="-" if fit.status == "ok" else "--",
+                linewidth=2,
+                label=f"T{fit.transition}",
+            )
+
+        ax.legend(loc="best", ncols=4, fontsize=8)
+
+    axes[-1, 0].set_xlabel("Gate voltage (mV)")
+    
+    if save_path is not None:
+        fig.savefig(save_path, dpi=300, bbox_inches="tight")
+    
+    plt.show()
+
+    if not fit_tables:
+        return pd.DataFrame()
+
+    return pd.concat(fit_tables, ignore_index=True).set_index(["dat", "transition"])
