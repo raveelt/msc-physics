@@ -125,9 +125,13 @@ def plot_transition_overview(scans, results, traces):
     fig, (raw, width) = plt.subplots(2, 1, figsize=(12, 8), layout="constrained")
     for num, temp in scans.items():
         gate, trace = traces[num]
-        line, = raw.plot(gate, trace, ".", ms=2, alpha=0.6, label=f"dat{num} · {temp:g} mK")
+        line, = raw.plot(gate, trace, ".", ms=1.5, alpha=0.15, zorder = 1) #label=f"dat{num} · {temp:g} mK")
+        color = line.get_color()
         for fit in good.loc[good.dat == num].itertuples():
-            raw.plot(*_fit_curve(fit), color=line.get_color(), lw=1.4)
+            raw.plot(*_fit_curve(fit), color=line.get_color(), lw=1 , alpha = 1, zorder = 3)
+
+        raw.plot([], [],color=color,lw=2,label=f"dat{num} · {temp:g} mK")
+    
     raw.set(xlabel="Gate voltage (mV)", ylabel="SET current (nA)")
     raw.legend(fontsize=8, ncols=min(4, len(scans)))
 

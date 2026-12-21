@@ -137,7 +137,7 @@ def animate_topgate(scans, data_path, yvals, dataset_key="SET5_2d", *,
                     xlim=None, ylim=None, vmin=None, vmax=None, cmap="viridis",
                     xlabel="Back gate (mV)", ylabel="Y", clabel=None,
                     tg_unit="V", figsize=(9, 6), scale=None, normx=False,
-                    gradient_magnitude=False, show_colorbar=True):
+                    gradient_magnitude=False, show_colorbar=True, reflect = False):
     """Return a Matplotlib animation. Optionally save to .mp4 (FFmpeg) or .gif.
 
     scans maps dat number to numeric top-gate voltage. Pass yvals as
@@ -155,6 +155,8 @@ def animate_topgate(scans, data_path, yvals, dataset_key="SET5_2d", *,
     items = list(scans.items())
     if sort_by_tg:
         items.sort(key=lambda item: item[1])
+    if reflect:
+        items = items + items[-2:0:-1]
 
     def read(dat):
         path = Path(data_path).expanduser() / f"dat{dat}.h5"
