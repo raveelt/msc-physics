@@ -1,16 +1,16 @@
 import h5py
 import numpy as np
 import matplotlib.pyplot as plt
+from h5_tools import h5_to_array
 
-
-def h5_to_array(filename, dataset_key):
+# def h5_to_array(filename, dataset_key):
     
-    with h5py.File(filename, 'r') as f:
-        data = f[dataset_key][()]
-        x = f['sweepgates_x'][()]
-        y = f['sweepgates_y'][()]
+#     with h5py.File(filename, 'r') as f:
+#         data = f[dataset_key][()]
+#         x = f['sweepgates_x'][()]
+#         y = f['sweepgates_y'][()]
 
-    return data, x, y
+#     return data, x, y
 
 
 
@@ -28,6 +28,7 @@ def plot_h5_2d(
     grid_x=None,
     grid_y=None,
     yvals= None,
+    xvals = None,
     scale = None,
     normx = False,
     gradient_magnitude=False,
@@ -78,10 +79,17 @@ def plot_h5_2d(
         x = f['sweepgates_x'][()]
         y = f['sweepgates_y'][()]
 
-    xvals = np.linspace(x[0][1], x[0][2], data.shape[1])
+    #xvals = np.linspace(x[0][1], x[0][2], data.shape[1])
+
+    if xvals is None:
+        xvals = np.linspace(x[0][1], x[0][2], data.shape[1])
+    else:
+        xvals = np.linspace(xvals[0], xvals[1], data.shape[1])
         
     if yvals is None:
         yvals = np.linspace(y[0][1], y[0][2], data.shape[0])
+    else:
+        yvals = np.linspace(yvals[0], yvals[1], data.shape[0])
     
     if scale is not None:
         data = data * scale
@@ -214,7 +222,7 @@ def animate_topgate(scans, data_path, yvals, dataset_key="SET5_2d", *,
         if gradient_axis is not None:
             clabel = f"d({dataset_key})/d{'yx'[gradient_axis]}"
     if show_colorbar:
-        fig.colorbar(im, ax=ax, label=clabel)
+        fig.colorbar(im, ax=ax, pad=0.02,label=clabel)
     title = ax.set_title("Top gate")
     fig.tight_layout()
 
@@ -233,3 +241,7 @@ def animate_topgate(scans, data_path, yvals, dataset_key="SET5_2d", *,
         writer = "pillow" if Path(save).suffix.lower() == ".gif" else "ffmpeg"
         ani.save(str(save), writer=writer, fps=fps, dpi=120)
     return ani
+
+
+def actual_bg(bg_coarse, bg_fine):
+    return bg_coarse/1.92 + bg_fine/200
